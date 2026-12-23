@@ -72,6 +72,19 @@ spec:
       allowedRoutes:
         namespaces:
           from: All
+    # Site privé (dépôt `veillee`) — mots de passe vérifiés par son propre nginx.
+    - name: https-veillee
+      protocol: HTTPS
+      port: 443
+      hostname: veillee.chapellu.fr
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - kind: Secret
+            name: veillee-tls
+      allowedRoutes:
+        namespaces:
+          from: All
     # Outil terrain (k8s/terrain) — protégé par Google OIDC sur sa route.
     - name: https-terrain
       protocol: HTTPS
