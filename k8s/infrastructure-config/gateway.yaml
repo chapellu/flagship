@@ -72,6 +72,19 @@ spec:
       allowedRoutes:
         namespaces:
           from: All
+    # Site privé (dépôt `table`) — mots de passe vérifiés par son propre nginx.
+    - name: https-table
+      protocol: HTTPS
+      port: 443
+      hostname: table.chapellu.fr
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - kind: Secret
+            name: table-tls
+      allowedRoutes:
+        namespaces:
+          from: All
     # Outil terrain (k8s/terrain) — protégé par Google OIDC sur sa route.
     - name: https-terrain
       protocol: HTTPS

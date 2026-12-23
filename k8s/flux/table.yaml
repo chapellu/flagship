@@ -1,0 +1,41 @@
+# table.chapellu.fr — site privé, dans SON PROPRE DÉPÔT (privé), manifestes
+# compris, comme intendance. Ici, seulement où le chercher.
+#
+# Dépôt privé, donc `secretRef` : une clé de déploiement en lecture seule,
+# posée à la main dans le cluster comme `sops-age` et `flux-system` :
+#   kubectl -n flux-system create secret generic table-depot \
+#     --from-file=identity --from-file=identity.pub --from-file=known_hosts
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: table
+  namespace: flux-system
+spec:
+  interval: 1m0s
+  ref:
+    branch: main
+  secretRef:
+    name: table-depot
+  url: ssh://git@github.com/chapellu/table.git
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: table
+  namespace: flux-system
+spec:
+  interval: 10m
+  retryInterval: 1m
+  timeout: 5m
+  sourceRef:
+    kind: GitRepository
+    name: table
+  path: ./
+  prune: true
+  wait: false
+  dependsOn:
+    - name: infrastructure-config
+  decryption:
+    provider: sops
+    secretRef:
+      name: sops-age

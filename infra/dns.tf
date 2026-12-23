@@ -91,6 +91,21 @@ resource "oci_dns_rrset" "terrain_a" {
   }
 }
 
+# A record for the private site (its own private repository, k8s/flux/table.yaml).
+resource "oci_dns_rrset" "table_a" {
+  zone_name_or_id = oci_dns_zone.chapellu.id
+  domain          = "table.${var.dns_zone_name}"
+  rtype           = "A"
+  compartment_id  = local.dns_compartment_id
+
+  items {
+    domain = "table.${var.dns_zone_name}"
+    rtype  = "A"
+    ttl    = 300
+    rdata  = oci_core_instance.main.public_ip
+  }
+}
+
 resource "oci_dns_rrset" "grafana_a" {
   zone_name_or_id = oci_dns_zone.chapellu.id
   domain          = "grafana.${var.dns_zone_name}"
