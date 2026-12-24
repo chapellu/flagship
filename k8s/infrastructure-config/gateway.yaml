@@ -72,6 +72,19 @@ spec:
       allowedRoutes:
         namespaces:
           from: All
+    # Site privé (dépôt `aventures`) — mots de passe vérifiés par son propre nginx.
+    - name: https-aventures
+      protocol: HTTPS
+      port: 443
+      hostname: aventures.chapellu.fr
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - kind: Secret
+            name: aventures-tls
+      allowedRoutes:
+        namespaces:
+          from: All
     # Outil terrain (k8s/terrain) — protégé par Google OIDC sur sa route.
     - name: https-terrain
       protocol: HTTPS
