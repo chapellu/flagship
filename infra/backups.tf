@@ -8,9 +8,10 @@
 # at creation time, so it is surfaced as a sensitive output and must be fed
 # into the SOPS-encrypted Velero secret (see k8s/backup/README.md).
 #
-# Retention is enforced by an object lifecycle policy (delete after 7 days),
-# matching the agreed RPO/retention. Velero also sets a 168h TTL on each
-# backup; the bucket policy is the backstop.
+# Retention is enforced by Velero: a 168h TTL on each backup, after which it
+# deletes the backup and garbage-collects its Kopia snapshots. The object
+# lifecycle policy is only a backstop, and only for `backups/`: it must never
+# touch `kopia/` (see the rule below).
 # ---------------------------------------------------------------------------
 
 data "oci_objectstorage_namespace" "ns" {
@@ -64,15 +65,25 @@ resource "oci_objectstorage_object_lifecycle_policy" "backups" {
   bucket    = oci_objectstorage_bucket.backups.name
   namespace = data.oci_objectstorage_namespace.ns.namespace
 
-  # Hard backstop: delete any object older than the retention window. Velero's
-  # own TTL normally prunes backups first; this guarantees nothing lingers.
+  # Backstop for the per-backup metadata only. Never widen this to `kopia/`:
+  # a Kopia repository is a long-lived store, not a set of dated files. Its
+  # format blob (`kopia.repository`) is written once, and unchanged data is
+  # referenced by new snapshots from old packs. Deleting by age destroys every
+  # repository N days after its creation ("repository not initialized in the
+  # provided storage"), which Velero does not repair by itself.
+  # The extra week keeps the backstop behind Velero's own TTL: if the metadata
+  # vanished first, Velero would never clean up the matching snapshots.
   rules {
     name        = "expire-after-retention"
     target      = "objects"
     action      = "DELETE"
-    time_amount = var.backup_retention_days
+    time_amount = var.backup_retention_days + 7
     time_unit   = "DAYS"
     is_enabled  = true
+
+    object_name_filter {
+      inclusion_prefixes = ["backups/"]
+    }
   }
 
   # Clean up incomplete multipart uploads (Kopia/restic can leave these behind

@@ -42,5 +42,5 @@ dns_zone_name = "chapellu.fr"
 # ------------------------------------------------------------------------------
 
 backup_bucket_name = "cucco-team-backups"
-# Bucket lifecycle deletes backup objects older than this many days.
+# Backup retention; the bucket lifecycle removes leftover metadata a week later.
 backup_retention_days = 7

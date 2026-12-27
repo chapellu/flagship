@@ -92,7 +92,7 @@ variable "backup_bucket_name" {
 }
 
 variable "backup_retention_days" {
-  description = "Number of days the bucket lifecycle policy keeps backup objects before deleting them"
+  description = "Backup retention in days (Velero's TTL). The bucket lifecycle policy deletes leftover backup metadata one week later, and never touches the Kopia repositories"
   type        = number
   default     = 7
 }

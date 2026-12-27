@@ -76,7 +76,8 @@ spec:
         schedule: "0 2 * * *"
         useOwnerReferencesInBackup: false
         template:
-          # 7-day retention (matches the bucket lifecycle backstop).
+          # 7-day retention. The bucket lifecycle is a later backstop, for
+          # `backups/` only (see infra/backups.tf).
           ttl: "168h"
           storageLocation: default
           # Explicit as well, so the schedule doesn't depend on the server flag.
