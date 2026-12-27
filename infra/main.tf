@@ -245,7 +245,15 @@ resource "oci_core_instance" "main" {
     # NOTE: ssh_authorized_keys is deliberately NOT ignored. It is ForceNew for
     # the same reason, but rotating the SSH key is rare and deserves the
     # explicit plan output rather than being silently dropped.
-    ignore_changes = [metadata["user_data"]]
+    #
+    # source_id is ignored too: the data source returns the newest Ubuntu image,
+    # so every image Canonical publishes turned the next unrelated push into a
+    # re-image of the boot disk (2026-11-02). A running VM gets its updates from
+    # apt; the newest image is only wanted at a deliberate rebuild.
+    ignore_changes = [
+      metadata["user_data"],
+      source_details[0].source_id,
+    ]
   }
 }
 
