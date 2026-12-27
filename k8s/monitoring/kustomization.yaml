@@ -8,7 +8,16 @@ resources:
   - grafana-route.yaml
   - grafana-securitypolicy.yaml
   - grafana-datasource-logs.yaml
+  - fabrique.yaml
   # SOPS-encrypted Google OIDC client secret — create it from the
   # *.example template before this Kustomization can reconcile (see
   # README.md). Decrypted by Flux at apply time.
   - oidc-google.enc.yaml
+configMapGenerator:
+  - name: fabrique-serveur
+    namespace: monitoring
+    options:
+      annotations:
+        kustomize.toolkit.fluxcd.io/substitute: disabled
+    files:
+      - fabrique/serveur.py

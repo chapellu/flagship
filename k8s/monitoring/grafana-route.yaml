@@ -15,6 +15,14 @@ spec:
   hostnames:
     - grafana.chapellu.fr
   rules:
+    # La page de la fabrique (fabrique.yaml), derrière la même connexion.
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /fabrique
+      backendRefs:
+        - name: fabrique
+          port: 80
     - backendRefs:
         - name: grafana
           port: 80

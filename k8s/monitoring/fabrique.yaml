@@ -1,0 +1,119 @@
+# La page de la fabrique (outil privé), sous grafana.chapellu.fr/fabrique/ : la
+# route de Grafana porte déjà la connexion Google réservée au propriétaire, donc
+# ni domaine, ni certificat, ni client OAuth de plus.
+#
+# Ce pod est la seule partie exposée. Il lit un dossier et dépose des messages
+# dans un autre ; il n'a ni clé, ni jeton de cluster, ni sortie réseau.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fabrique
+  namespace: monitoring
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: fabrique
+  template:
+    metadata:
+      labels:
+        app: fabrique
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        # L'utilisateur du nœud qui fait tourner la fabrique : il relit ces fichiers.
+        runAsUser: 1001
+        runAsGroup: 1001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: serveur
+          image: python:3.13-alpine
+          command: ["python3", "-I", "/app/serveur.py"]
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 30
+          resources:
+            requests:
+              cpu: 5m
+              memory: 24Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: code
+              mountPath: /app
+            - name: public
+              mountPath: /public
+              readOnly: true
+            - name: entree
+              mountPath: /entree
+      volumes:
+        - name: code
+          configMap:
+            name: fabrique-serveur
+        - name: public
+          hostPath:
+            path: /home/ubuntu/fabrique/etat/web/public
+            type: Directory
+        - name: entree
+          hostPath:
+            path: /home/ubuntu/fabrique/etat/web/entree
+            type: Directory
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: fabrique
+  namespace: monitoring
+spec:
+  selector:
+    app: fabrique
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+---
+# Seule la passerelle entre : sans elle, la connexion Google se contournerait
+# depuis n'importe quel pod. Rien ne sort.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: fabrique-from-gateway
+  namespace: monitoring
+spec:
+  podSelector:
+    matchLabels:
+      app: fabrique
+  policyTypes: ["Ingress", "Egress"]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: envoy-gateway-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: envoy
+      ports:
+        - port: 8080
+  egress: []
