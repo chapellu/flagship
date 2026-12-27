@@ -79,6 +79,54 @@ spec:
     defaultRules:
       create: true
 
+    # Scrape Velero (the operator ignores prometheus.io/* pod annotations).
+    # Declared through the chart so the CRDs exist before the object does.
+    extraObjects:
+      - apiVersion: operator.victoriametrics.com/v1beta1
+        kind: VMServiceScrape
+        metadata:
+          name: velero
+          namespace: monitoring
+        spec:
+          namespaceSelector:
+            matchNames:
+              - velero
+          selector:
+            matchLabels:
+              app.kubernetes.io/name: velero
+          endpoints:
+            - port: http-monitoring
+
+    # Backup alerts. velero_backup_last_status is deliberately not used: it
+    # stays at 1 when a backup is only PartiallyFailed.
+    extraRules:
+      velero:
+        groups:
+          - name: velero
+            rules:
+              - alert: VeleroNoRecentBackup
+                expr: >-
+                  time() - max(velero_backup_last_successful_timestamp{schedule="velero-daily"}) > 30 * 3600
+                  or absent(velero_backup_last_successful_timestamp{schedule="velero-daily"})
+                for: 1h
+                labels:
+                  severity: critical
+                annotations:
+                  summary: No fully completed daily backup for more than 30 hours.
+                  description: >-
+                    The daily backup failed, partially failed or did not run, or
+                    Velero is not being scraped. Check the PodVolumeBackups.
+              - alert: VeleroRepositoryMaintenanceFailing
+                expr: sum by (repository_name) (increase(velero_repo_maintenance_failure_total[1h])) > 3
+                for: 30m
+                labels:
+                  severity: critical
+                annotations:
+                  summary: Velero cannot open a Kopia repository.
+                  description: >-
+                    Volume backups of this namespace are probably failing too.
+                    See the troubleshooting section of k8s/backup/README.md.
+
     # No Alertmanager — keeps the footprint down and avoids an unused
     # notification path. (Also drops the Alertmanager Grafana datasource.)
     alertmanager:

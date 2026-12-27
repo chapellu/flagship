@@ -8,8 +8,8 @@ namespace is excluded (short-retention, reproducible data).
 ```
 ┌────────── cluster ──────────┐        ┌──────── OCI ────────┐
 │ velero + node-agent (Kopia) │ ─S3──▶ │ bucket cucco-team-  │
-│ Schedule daily, ttl 168h    │        │ backups (lifecycle  │
-│ excludes: monitoring, velero│        │ delete > 7 days)    │
+│ Schedule daily, ttl 168h    │        │ backups (lifecycle: │
+│ excludes: monitoring, velero│        │ `backups/` only)    │
 └─────────────────────────────┘        └─────────────────────┘
 ```
 
@@ -96,6 +96,21 @@ velero schedule get                 # "daily" present
 velero backup create test-now --wait
 velero backup describe test-now --details
 ```
+
+## Troubleshooting: "repository not initialized in the provided storage"
+
+The Kopia repository of a namespace is gone from the bucket, but its
+`BackupRepository` object still says `Ready`, so Velero never recreates it.
+
+1. Check that `kopia/<namespace>/kopia.repository` is really absent from the
+   bucket, and why. No lifecycle rule may apply to `kopia/`.
+2. Delete the stale object; the next backup creates a new, empty repository:
+
+   ```bash
+   kubectl -n velero delete backuprepository <namespace>-default-kopia
+   ```
+
+3. Run a backup **and a test restore**. Earlier volume data cannot be recovered.
 
 ## Restore (disaster recovery — full node loss)
 
