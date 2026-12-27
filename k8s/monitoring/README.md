@@ -95,6 +95,7 @@ datasource URLs are wrong, reconcile the actual Service names from
   `spec.authorization.rules[].principal.jwt.claims[].values`.
 - **Alerting**: vmalert evaluates the default rule set; alerts are visible in
   Grafana but no Alertmanager is deployed and no notifications are sent.
+  This includes the Velero backup alerts: someone has to look.
 - **Backups**: the `monitoring` namespace is excluded from Velero backups
   (short-retention, reproducible data).
 - **Disk budget**: PVC requests total ~35 Gi, well under both the monitoring
